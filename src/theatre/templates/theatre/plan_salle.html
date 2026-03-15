@@ -1,0 +1,134 @@
+{% extends 'theatre/base.html' %}
+
+{% block content %}
+<div class="text-center mb-4">
+    <h2>{{ rep.nom }} - {{ rep.date|date:"d/m/Y H:i" }}</h2>
+    <div class="scene mx-auto bg-secondary text-white p-2 mb-4 w-50 rounded-bottom shadow">SCÈNE</div>
+</div>
+
+<div id="price-data" data-unit-price="{{ rep.prix_unitaire|stringformat:'.2f' }}"></div>
+
+<form id="reservation-form" method="POST">
+    {% csrf_token %}
+
+    <div class="row mb-4 justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm border-primary">
+                <div class="card-body bg-light">
+                    <div class="row g-3 align-items-center">
+                        <div class="col-auto">
+                            <label class="fw-bold">Réservation :</label>
+                        </div>
+                        <div class="col">
+                            <input type="text" name="prenom" class="form-control" placeholder="Prénom" aria-label="Prénom">
+                        </div>
+                        <div class="col">
+                            <input type="text" name="nom" class="form-control" placeholder="Nom" aria-label="Nom">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid-wrapper p-3 bg-white border rounded shadow-sm overflow-auto text-center mb-4" id="selectable-grid">
+        {% for ligne in grille %}
+        <div class="d-flex justify-content-center gap-1 mb-1">
+            {% for s in ligne %}
+            <label class="seat seat-selectable {% if not s.est_actif %}seat-v{% elif s.nom_client %}seat-r{% else %}seat-c{% endif %}"
+                   data-id="{{ s.id }}"
+                   {% if s.nom_client %}title="Réservé par : {{ s.prenom_client }} {{ s.nom_client }}"{% endif %}>
+
+                <input type="checkbox" name="selected_seats" value="{{ s.id }}" class="d-none seat-checkbox">
+
+                <div class="seat-content">
+                    {% if s.numero_place %}
+                        <span class="seat-num">{{ s.numero_place }}</span>
+                        {% if s.nom_client %}<br><small>{{ s.nom_client|slice:":5" }}</small>{% endif %}
+                    {% endif %}
+                </div>
+            </label>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="action-panel sticky-bottom p-3 bg-white border-top shadow-lg">
+        <div class="container-fluid">
+            <div class="row align-items-center">
+                <div class="col-md-3">
+                    <div class="h4 mb-0 text-primary">Total : <span id="total-price">0.00</span> €</div>
+                    <small class="text-muted">Sélectionnez des places pour calculer</small>
+                </div>
+                <div class="col-md-9 text-end">
+                    <div class="btn-group shadow-sm">
+                        <button type="submit" name="action" value="reserver" class="btn btn-primary px-4">
+                            <i class="bi bi-person-plus"></i> Réserver
+                        </button>
+                        <button type="submit" name="action" value="configurer" class="btn btn-outline-success">Activer</button>
+                        <button type="submit" name="action" value="deconfigurer" class="btn btn-outline-secondary">Désactiver</button>
+                        <button type="submit" name="action" value="deplacer" class="btn btn-outline-warning">Déplacer</button>
+                        <button type="submit" name="action" value="supprimer" class="btn btn-outline-danger"
+                                onclick="return confirm('Annuler la réservation ?')">Annuler Résa</button>
+                    </div>
+                    <a href="{% url 'index' %}" class="btn btn-secondary ms-2 px-4">Retour</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<style>
+    /* Styles inchangés pour la grille et les sièges */
+    #selectable-grid { user-select: none; -webkit-user-select: none; }
+    .seat-selectable { cursor: pointer; transition: all 0.1s ease-in-out; }
+    .seat-selectable:has(.seat-checkbox:checked) {
+        outline: 3px solid #0d6efd !important;
+        outline-offset: -3px;
+        transform: scale(1.1);
+        z-index: 10;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+    .seat-v { background-color: #f8f9fa; color: #ccc; border: 1px dashed #ddd; }
+    .seat-c { background-color: #e9ecef; color: #495057; border: 1px solid #ced4da; }
+    .seat-r { background-color: #0d6efd; color: white; border: 1px solid #0a58ca; }
+    .seat { width: 45px; height: 50px; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; font-size: 0.8rem; line-height: 1; }
+    .sticky-bottom { position: sticky; bottom: 0; z-index: 1020; margin-top: 2rem; }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const displayTotal = document.getElementById('total-price');
+    const unitPrice = parseFloat(document.getElementById('price-data').dataset.unitPrice);
+    let isMouseDown = false;
+    let targetState = true;
+
+    function updateTotal() {
+        const count = document.querySelectorAll('.seat-checkbox:checked').length;
+        const total = count * unitPrice;
+        displayTotal.innerText = total.toLocaleString('fr-BE', { minimumFractionDigits: 2 });
+    }
+
+    const seats = document.querySelectorAll('.seat-selectable');
+    seats.forEach(seat => {
+        const checkbox = seat.querySelector('.seat-checkbox');
+        seat.addEventListener('mousedown', (e) => {
+            isMouseDown = true;
+            e.preventDefault();
+            targetState = !checkbox.checked;
+            checkbox.checked = targetState;
+            updateTotal();
+        });
+        seat.addEventListener('mouseenter', (e) => {
+            if (isMouseDown && e.shiftKey) {
+                checkbox.checked = targetState;
+                updateTotal();
+            }
+        });
+    });
+
+    window.addEventListener('mouseup', () => { isMouseDown = false; });
+    updateTotal();
+});
+</script>
+{% endblock %}

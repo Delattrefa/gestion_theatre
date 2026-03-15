@@ -1,0 +1,152 @@
+{% extends 'theatre/base.html' %}
+{% block content %}
+<div class="container-fluid px-4">
+    <div class="row mb-4 align-items-center">
+        <div class="col-md-6">
+            <h2 class="mb-0">Tableau de Pointage : {{ rep.nom }}</h2>
+            <p class="text-muted">Séance du {{ rep.date|date:"d/m/Y H:i" }}</p>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-warning text-dark p-2 text-center shadow-sm">
+                <small class="text-uppercase fw-bold text-muted" style="font-size: 0.65rem;">Reste à percevoir</small>
+                <h4 class="mb-0 text-danger">{{ total_a_payer|floatformat:2 }} €</h4>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-success p-2 text-center shadow-sm">
+                <small class="text-uppercase fw-bold text-muted" style="font-size: 0.65rem;">Total encaissé</small>
+                <h4 class="mb-0 text-success">{{ total_deja_paye|floatformat:2 }} €</h4>
+            </div>
+        </div>
+    </div>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div class="room-overview bg-dark p-4 rounded-4 shadow-lg mb-5">
+            <div class="theatre-grid">
+                {% for ligne in grille %}
+                <div class="grid-row">
+                    {% for s in ligne %}
+                    <label class="pointage-tile {% if not s.est_actif %}s-hidden{% elif s.est_present %}s-validated{% elif s.nom_client %}s-waiting{% else %}s-unmanaged{% endif %}"
+                           title="{% if s.nom_client %}{{ s.prenom_client }} {{ s.nom_client }}{% else %}Place libre - Vente immédiate{% endif %}">
+
+                        <input type="checkbox" name="selected_seats" value="{{ s.id }}" class="d-none">
+
+                        <div class="tile-content">
+                            {% if s.numero_place %}
+                                <div class="tile-header">
+                                    <span class="badge-seat">{{ s.numero_place }}</span>
+                                    {% if s.est_present %}<span class="status-icon">✔</span>{% endif %}
+                                </div>
+                                {% if s.nom_client %}
+                                    <div class="client-name">
+                                        <div class="first-name text-truncate">{{ s.prenom_client }}</div>
+                                        <div class="last-name text-truncate">{{ s.nom_client|upper }}</div>
+                                    </div>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="sticky-bottom-bar bg-white border-top p-3 shadow">
+            <div class="container-fluid">
+                <div class="row align-items-center g-3">
+                    <div class="col-md-4">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-light fw-bold text-primary">⚡ Vente Flash</span>
+                            <input type="text" name="prenom_last_minute" class="form-control" placeholder="Prénom">
+                            <input type="text" name="nom_last_minute" class="form-control" placeholder="Nom">
+                        </div>
+                        <small class="text-muted d-block mt-1" style="font-size: 0.7rem;">
+                            Saisir pour valider et imprimer un ticket.
+                        </small>
+                    </div>
+
+                    <div class="col-md-5">
+                        {% if print_ids %}
+                            <div class="d-flex gap-2">
+                                <a href="{% url 'ticket_thermique' print_ids %}" target="_blank" class="btn btn-warning btn-lg w-100 fw-bold rounded-pill shadow pulse-animation">
+                                    🖨️ IMPRIMER TICKET(S)
+                                </a>
+                                <a href="{% url 'pointage_salle' rep.id %}" class="btn btn-success btn-lg px-4 rounded-pill">
+                                    Suivant ➜
+                                </a>
+                            </div>
+                        {% else %}
+                            <button type="submit" name="action" value="valider_presence" class="btn btn-success btn-lg w-100 fw-bold rounded-pill shadow-sm">
+                                Valider Sélection & Paiement
+                            </button>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-3 text-end">
+                        <a href="{% url 'index' %}" class="btn btn-outline-secondary rounded-pill px-4">Retour</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<style>
+    .theatre-grid { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+    .grid-row { display: flex; gap: 6px; justify-content: center; }
+    .pointage-tile {
+        width: 80px; height: 75px; border-radius: 6px; cursor: pointer;
+        display: flex; flex-direction: column; background-color: #2c2c2c;
+        border: 1px solid #444; color: #fff; transition: all 0.15s ease;
+        padding: 4px; position: relative; overflow: hidden;
+    }
+    .s-hidden { opacity: 0; pointer-events: none; }
+    .s-unmanaged { background-color: #495057; border: 1px dashed #6c757d; color: #adb5bd; }
+    .s-waiting { background-color: #8d0801; border-color: #b90e0a; }
+    .s-validated { background-color: #2d6a4f; border-color: #52b788; }
+    .tile-header { display: flex; justify-content: space-between; margin-bottom: 2px; }
+    .badge-seat { font-size: 0.6rem; background: rgba(0,0,0,0.4); padding: 0px 4px; border-radius: 3px; }
+    .status-icon { color: #52b788; font-size: 0.7rem; }
+    .client-name { text-align: center; line-height: 1.1; margin-top: 2px; }
+    .first-name { font-size: 0.65rem; color: rgba(255,255,255,0.7); }
+    .last-name { font-size: 0.7rem; font-weight: 700; }
+    .pointage-tile:has(input:checked) {
+        border-color: #ffc107 !important; transform: scale(1.1);
+        z-index: 10; box-shadow: 0 0 15px rgba(255, 193, 7, 0.4); background-color: #444;
+    }
+    .sticky-bottom-bar { position: sticky; bottom: 0; z-index: 1050; margin-left: -1.5rem; margin-right: -1.5rem; }
+    body { padding-bottom: 120px; }
+    .room-overview { user-select: none; -webkit-user-select: none; }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Logique d'impression automatique
+    {% if print_ids %}
+        const ticketUrl = "{% url 'ticket_thermique' print_ids %}";
+        window.open(ticketUrl, '_blank');
+    {% endif %}
+
+    // Sélection Maj + Glisser
+    let isMouseDown = false;
+    let targetState = true;
+    const tiles = document.querySelectorAll('.pointage-tile');
+    tiles.forEach(tile => {
+        const checkbox = tile.querySelector('input[type="checkbox"]');
+        tile.addEventListener('mousedown', (e) => {
+            isMouseDown = true;
+            targetState = !checkbox.checked;
+            checkbox.checked = targetState;
+            e.preventDefault();
+        });
+        tile.addEventListener('mouseenter', (e) => {
+            if (isMouseDown && e.shiftKey) { checkbox.checked = targetState; }
+        });
+    });
+    window.addEventListener('mouseup', () => { isMouseDown = false; });
+});
+</script>
+{% endblock %}

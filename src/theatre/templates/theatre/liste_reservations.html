@@ -1,0 +1,23 @@
+{% extends 'theatre/base.html' %}
+{% block content %}
+<div class="card shadow-sm p-4">
+    <h3>Exporter les réservations en PDF</h3>
+    <p class="text-muted">Sélectionnez une représentation pour générer le récapitulatif comptable.</p>
+    
+    <div class="list-group mt-3">
+        {% for r in reps %}
+        <div class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+                <strong>{{ r.nom }}</strong> <br>
+                <small class="text-muted">{{ r.date|date:"d/m/Y H:i" }}</small>
+            </div>
+            <a href="{% url 'export_pdf' r.id %}" class="btn btn-danger">
+                <i class="bi bi-file-earmark-pdf"></i> Télécharger PDF
+            </a>
+        </div>
+        {% empty %}
+        <p class="text-center">Aucune représentation créée.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

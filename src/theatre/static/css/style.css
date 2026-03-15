@@ -1,0 +1,34 @@
+.scene { letter-spacing: 10px; font-weight: bold; border-bottom: 5px solid #444; }
+
+.seat {
+    width: 45px; height: 45px; border: 1px solid #ddd;
+    border-radius: 4px; cursor: pointer; display: flex;
+    align-items: center; justify-content: center; font-size: 0.7rem;
+    transition: all 0.2s; position: relative;
+}
+
+/* Couleurs selon état */
+.seat-v { background-color: #f8f9fa; color: #ccc; } /* Vierge */
+.seat-c { background-color: #ffc107; color: #333; } /* Configuré */
+.seat-r { background-color: #198754; color: white; } /* Réservé */
+
+/* Sélection checkbox */
+.seat:has(input:checked) {
+    border: 3px solid #000 !important;
+    transform: scale(1.1);
+    z-index: 10;
+}
+
+.s-num { font-weight: bold; }
+.action-panel { position: sticky; bottom: 20px; z-index: 1000; }
+
+@keyframes pulse {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.7); }
+  70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(255, 193, 7, 0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); }
+}
+.pulse-animation {
+  animation: pulse 1.5s infinite;
+  border: 2px solid #000;
+}
+
